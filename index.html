@@ -163,6 +163,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
  <div class="card"><p class="big" id="ovBig"></p><h3 id="ovT"></h3><p id="ovP"></p><button class="go" id="ovGo" type="button">يلا نكمّل</button></div>
 </div>
+
+<div class="ov" id="pactOv" role="dialog" aria-modal="true" aria-labelledby="pactOvT">
+ <div class="card">
+  <p class="big">🏆</p>
+  <h3 id="pactOvT">مبروك! خلّصت عهد النهارده كله</h3>
+  <p id="pactOvAya" style="font-size:20px;line-height:1.7;margin:16px 0;color:var(--done);font-weight:600"></p>
+  <p id="pactOvRef" style="font-size:14px;color:var(--mute);margin:0 0 20px"></p>
+  <button class="go" id="pactOvGo" type="button">الحمد لله</button>
+ </div>
+</div>
+<audio id="pactAudio" preload="none"></audio>
 <canvas id="cf" hidden></canvas>
 
 <script>
@@ -309,6 +320,7 @@ function buildPact(n){
  const dt=new Date(START+(Math.max(1,Math.min(n,TOTAL))-1)*DAY);
  let p;try{p=prayerTimes(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate());for(const k in p)if(!isFinite(p[k]))throw 0}catch(e){p=FALLBACK}
  const timed=[
+  ['sleep','نوم ٨ ساعات',0,clk(1410)],
   ['qiyam','قيام الليل',p.fajr-30,clk(p.fajr-30)],
   ['fajr','الفجر في الجامع',p.fajr,clk(p.fajr)],
   ['adhkarAm','أذكار الصباح',p.fajr+1,'بعد الفجر'],
@@ -318,8 +330,7 @@ function buildPact(n){
   ['adhkarPm','أذكار المسا',p.maghrib-15,'قبل المغرب'],
   ['maghrib','المغرب',p.maghrib,clk(p.maghrib)],
   ['gym','الجيم والمشي',1050,clk(1050)],
-  ['isha','العشاء',p.isha,clk(p.isha)],
-  ['sleep','نوم ٨ ساعات',1410,clk(1410)]].sort((a,b)=>a[2]-b[2]);
+  ['isha','العشاء',p.isha,clk(p.isha)]];
  const allDay=[['social','بعيد عن السوشيال ميديا',0,''],['commit','الالتزام',0,'']];
  PACT=[...timed,...allDay];
  const row=([k,l,,w])=>'<li><label><input type="checkbox" id="pk-'+k+'" data-k="'+k+'" disabled><span>'+l+'</span><span class="pw">'+w+'</span></label></li>';
@@ -336,7 +347,33 @@ function savePact(){
  writing=true;const body={};for(const [k] of PACT)if(ck[k])body[k]=true;
  ckDoc.set({items:body,day:ckDay}).then(()=>{$('plNote').textContent=''}).catch(()=>{$('plNote').textContent='العلامة ما اتحفظتش. جرّب تاني بعد شوية.'}).finally(()=>{writing=false;if(again){again=false;savePact()}});
 }
-$('pact').addEventListener('change',e=>{const b=e.target;if(!b.dataset.k||!ckReady)return;ck={...ck,[b.dataset.k]:b.checked};paintPact();savePact()});
+const JANNAH_AYAT=[
+{aya:'إِنَّ الْمُتَّقِينَ فِي جَنَّاتٍ وَعُيُونٍ ادْخُلُوهَا بِسَلَامٍ آمِنِينَ',ref:'سورة الحجر ٤٥-٤٦',audio:'https://cdn.islamic.network/quran/audio/128/ar.minshawi/1951.mp3'},
+{aya:'وَبَشِّرِ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ أَنَّ لَهُمْ جَنَّاتٍ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ',ref:'سورة البقرة ٢٥',audio:'https://cdn.islamic.network/quran/audio/128/ar.minshawi/32.mp3'},
+{aya:'وَعَدَ اللَّهُ الْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ جَنَّاتٍ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ خَالِدِينَ فِيهَا وَمَسَاكِنَ طَيِّبَةً فِي جَنَّاتِ عَدْنٍ',ref:'سورة التوبة ٧٢',audio:'https://cdn.islamic.network/quran/audio/128/ar.minshawi/1282.mp3'},
+{aya:'لَهُم مَّا يَشَاءُونَ فِيهَا وَلَدَيْنَا مَزِيدٌ',ref:'سورة ق ٣٥',audio:'https://cdn.islamic.network/quran/audio/128/ar.husary/4598.mp3'},
+{aya:'جَنَّاتُ عَدْنٍ يَدْخُلُونَهَا تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ لَهُمْ فِيهَا مَا يَشَاءُونَ',ref:'سورة النحل ٣١',audio:'https://cdn.islamic.network/quran/audio/128/ar.husary/2001.mp3'},
+{aya:'إِنَّ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ كَانَتْ لَهُمْ جَنَّاتُ الْفِرْدَوْسِ نُزُلًا',ref:'سورة الكهف ١٠٧',audio:'https://cdn.islamic.network/quran/audio/128/ar.minshawi/2272.mp3'},
+{aya:'وَنُودُوا أَن تِلْكُمُ الْجَنَّةُ أُورِثْتُمُوهَا بِمَا كُنتُمْ تَعْمَلُونَ',ref:'سورة الأعراف ٤٣',audio:'https://cdn.islamic.network/quran/audio/128/ar.husary/1073.mp3'}
+];
+let pactCelebrated=false;
+function checkPactDone(){
+ if(pactCelebrated)return;
+ let n=0;for(const [k] of PACT)if(ck[k])n++;
+ if(n===PACT.length){
+  pactCelebrated=true;
+  const a=JANNAH_AYAT[Math.floor(Math.random()*JANNAH_AYAT.length)];
+  $('pactOvAya').textContent='﴿ '+a.aya+' ﴾';
+  $('pactOvRef').textContent=a.ref;
+  $('pactOv').classList.add('show');
+  $('pactOvGo').focus();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)confetti(3);
+  try{const au=$('pactAudio');au.src=a.audio;au.play().catch(()=>{})}catch(e){}
+ }
+}
+$('pactOvGo').addEventListener('click',()=>{$('pactOv').classList.remove('show');try{$('pactAudio').pause()}catch(e){};window.scrollTo({top:0,behavior:'smooth'})});
+$('pactOv').addEventListener('keydown',e=>{if(e.key==='Escape'){$('pactOv').classList.remove('show');try{$('pactAudio').pause()}catch(e){}}});
+$('pact').addEventListener('change',e=>{const b=e.target;if(!b.dataset.k||!ckReady)return;ck={...ck,[b.dataset.k]:b.checked};paintPact();savePact();checkPactDone()});
 function watchPact(db){
  const t=todayN();if(t===ckDay)return;
  ckUnsub&&ckUnsub();ck={};ckReady=false;ckDay=t;buildPact(t);paintPact();
