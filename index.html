@@ -150,8 +150,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
  <div class="wrap">
   <section aria-labelledby="calH">
    <h2 id="calH">الـ١٨٠ يوم</h2>
-   <p class="sub">دوس على أي يوم عشان تعلّم عليه: تمّ، ولا وقعة.</p>
-   <div class="key"><span><i style="background:var(--done)"></i>تمّ</span><span><i style="border:1.5px dashed var(--coral)"></i>وقعة، وبنكمّل</span><span><i style="border:3px solid var(--coral)"></i>النهارده</span><span><i style="background:var(--cell);border:1.5px solid var(--line)"></i>لسه ما اتسجلش</span></div>
+   <p class="sub">الأيام بتتعلّم تمّ تلقائي. لو حصلت وقعة، دوس على اليوم وعلّمه.</p>
+   <div class="key"><span><i style="background:var(--done)"></i>تمّ</span><span><i style="border:1.5px dashed var(--coral)"></i>وقعة، وبنكمّل</span><span><i style="border:3px solid var(--coral)"></i>النهارده</span></div>
    <div class="weeks" id="weeks"></div>
    <div id="info" hidden><p id="infoT" aria-live="polite" style="margin:0"></p><div class="acts" id="acts"></div></div>
   </section>
@@ -203,14 +203,15 @@ function todayN(){
 }
 const dateOf=n=>new Date(START+(n-1)*DAY).toLocaleDateString('ar-EG',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
+function eff(n,t){const s=st[n];if(s==='slip')return'slip';if(s==='done')return'done';if(n<t)return'done';return null}
 function calc(t){
  let done=0,slips=0,best=0,run=0,last=0;
- for(let n=1;n<=TOTAL;n++){const s=st[n];if(s==='done'){done++;run++;best=Math.max(best,run)}else{run=0;if(s==='slip')slips++}if(s)last=n}
- let streak=0,n=Math.min(t,TOTAL);if(!st[n])n--;
- while(n>=1&&st[n]==='done'){streak++;n--}
+ for(let n=1;n<=TOTAL;n++){const e=eff(n,t);if(e==='done'){done++;run++;best=Math.max(best,run)}else{run=0;if(e==='slip')slips++}if(e)last=n}
+ let streak=0,n=Math.min(t,TOTAL);
+ while(n>=1&&eff(n,t)==='done'){streak++;n--}
  return{done,slips,best,streak,last};
 }
-function weekFull(w){const a=w*7+1,b=Math.min(a+6,TOTAL);for(let n=a;n<=b;n++)if(st[n]!=='done')return false;return true}
+function weekFull(w){const t=todayN(),a=w*7+1,b=Math.min(a+6,TOTAL);for(let n=a;n<=b;n++)if(eff(n,t)!=='done')return false;return true}
 
 function render(){
  const t=todayN(),tc=Math.max(1,Math.min(t,TOTAL)),c=calc(t);
@@ -232,21 +233,20 @@ function render(){
   const full=weekFull(w);
   h+='<div class="wk'+(full?' full':'')+'"><div class="wl">'+(full?'✓ ':'')+'أسبوع '+ar(w+1)+'</div>';
   for(let i=0;i<7;i++){const n=w*7+i+1;if(n>TOTAL){h+='<span></span>';continue}
-   const s=st[n];let cl='d'+(s==='done'?' done':s==='slip'?' slip':n<t?' past':'')+(n===t?' today':'')+(n===sel?' sel':'');
+   const e=eff(n,t);let cl='d'+(e==='done'?' done':e==='slip'?' slip':'')+(n===t?' today':'')+(n===sel?' sel':'');
    h+='<button type="button" class="'+cl+'" data-n="'+n+'" aria-label="اليوم '+ar(n)+'">'+ar(n)+'</button>'}
   h+='</div>'}
  $('weeks').innerHTML=h;
 }
 
 function info(n){
- const t=todayN(),s=st[n];
- const what=s==='done'?'تمّ':s==='slip'?'وقعة، وكمّلنا بعدها':n===t?'النهارده':n<t?'لسه ما اتعلّمش':'جاي';
+ const t=todayN(),e=eff(n,t),s=st[n];
+ const what=e==='done'?'تمّ':e==='slip'?'وقعة، وكمّلنا بعدها':n===t?'النهارده':'جاي';
  $('info').hidden=false;$('infoT').textContent='اليوم '+ar(n)+' · '+dateOf(n)+' · '+what;
  let a='';
- if(n<=t){
-  if(s!=='done')a+='<button type="button" class="b-done" data-act="done">تمّ ✓</button>';
+ if(n<t){
   if(s!=='slip')a+='<button type="button" class="b-slip" data-act="slip">وقعة</button>';
-  if(s)a+='<button type="button" class="b-clr" data-act="clr">امسح العلامة</button>';
+  if(s==='slip')a+='<button type="button" class="b-clr" data-act="clr">مكانش وقعة</button>';
  }
  $('acts').innerHTML=a;
 }
